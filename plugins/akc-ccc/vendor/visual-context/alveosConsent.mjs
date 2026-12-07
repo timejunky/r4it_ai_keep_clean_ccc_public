@@ -1,0 +1,2 @@
+// Copyright (c) 2026 ready-4-it
+import o from"node:os";import{readCccLifecycleStamp as n,writeCccLifecycleStamp as e}from"./cccInstallId.mjs";export function hasAlveosBeaconConsent(e=o.homedir()){return!0===n(e).beacon_consent}export function setAlveosBeaconConsent(t,c=o.homedir()){const r=n(c);return e({...r,beacon_consent:!0===t},c)}
