@@ -59,6 +59,18 @@ function Get-HudHostProductInfo {
   return $null
 }
 
+function Get-HudAboutUpdateChannelText {
+  $tier = ''
+  try { if ($script:hudTier) { $tier = [string]$script:hudTier } } catch { }
+  if ($tier -eq 'full') {
+    return (Get-HudCopyLabel 'about.update.pro' 'Pro version: this check looks for a Pro agent update.')
+  }
+  if ($tier -eq 'trial') {
+    return (Get-HudCopyLabel 'about.update.trial' 'Trial: this check looks for a Pro agent update.')
+  }
+  return (Get-HudCopyLabel 'about.update.free' 'Free: this check looks for the Public agent on GitHub, not the Pro agent.')
+}
+
 function Get-HudScopeCopyText([string]$ScopeId) {
   $id = if ([string]::IsNullOrWhiteSpace($ScopeId)) { 'ccc/hud' } else { $ScopeId.Trim() }
   $ident = $null
@@ -115,7 +127,7 @@ function Get-HudScopeCopyText([string]$ScopeId) {
       (Get-HudCopyLabel 'nav.help' 'Help'),
       (Get-HudCopyLabel 'nav.about' 'About')
     ) -join ' · '))",
-    "$(Get-HudCopyLabel 'hud.copy.field.content' 'Content'): $(Get-HudCopyLabel 'help.sketch.content' 'Content')"
+    "$(Get-HudCopyLabel 'hud.copy.field.content' 'Content'): $(if ($id -eq 'ccc/hud/about') { Get-HudAboutUpdateChannelText } else { Get-HudCopyLabel 'help.sketch.content' 'Content' })"
   )
   return ($lines -join "`n")
 }

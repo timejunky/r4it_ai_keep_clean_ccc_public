@@ -29,7 +29,8 @@
   $lblMeta = New-HudLabel -Text (Get-HudT 'about.meta' -Vars @{ version = $pkgVer; edition = $editionLabel; host = $hostLabel }) -Fore $th.AccentCyanDim -Font (New-HudFont 'Segoe UI' ([float](9 * $scale))) -AutoSize
   $secProduct.Controls.Add($lblMeta)
 
-  $lblUpdate = New-HudLabel -Text (Get-HudT 'about.update') -Fore $th.TextPrimary -Font (New-HudFont 'Segoe UI' ([float](9 * $scale)))
+  $updateBlurb = if (Get-Command Get-HudAboutUpdateChannelText -ErrorAction SilentlyContinue) { Get-HudAboutUpdateChannelText } else { Get-HudT 'about.update' }
+  $lblUpdate = New-HudLabel -Text $updateBlurb -Fore $th.TextPrimary -Font (New-HudFont 'Segoe UI' ([float](9 * $scale)))
   $lblUpdate.AutoSize = $false
   $secProduct.Controls.Add($lblUpdate)
 
@@ -43,6 +44,22 @@
   $ui.chkZebraConsent.Font = New-HudFont 'Segoe UI' ([float](9 * $scale))
   $ui.chkZebraConsent.Checked = (Get-Command Test-HudZebraNetworkConsent -ErrorAction SilentlyContinue) -and (Test-HudZebraNetworkConsent)
   $secProduct.Controls.Add($ui.chkZebraConsent)
+
+  $guidesUrl = 'https://www.ready-4-it.com/akc_ccc/guides'
+  $lnkGuides = New-Object System.Windows.Forms.LinkLabel
+  $lnkGuides.AutoSize = $true
+  $lnkGuides.BackColor = [System.Drawing.Color]::Transparent
+  $lnkGuides.LinkColor = $th.AccentCyan
+  $lnkGuides.ActiveLinkColor = $th.TextPrimary
+  $lnkGuides.VisitedLinkColor = $th.AccentCyan
+  $lnkGuides.Font = New-HudFont 'Segoe UI' ([float](9.5 * $scale))
+  $lnkGuides.Text = (Get-HudT 'about.guides')
+  $lnkGuides.Tag = $guidesUrl
+  $lnkGuides.Add_LinkClicked({
+    param($s, $e)
+    try { Start-Process ([string]$s.Tag) } catch { }
+  })
+  $secProduct.Controls.Add($lnkGuides)
 
   . (Join-Path $PSScriptRoot 'update-wire.ps1')
 

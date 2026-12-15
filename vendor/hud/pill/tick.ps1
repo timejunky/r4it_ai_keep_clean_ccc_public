@@ -182,6 +182,7 @@ function Invoke-TickDockedFrame($rect) {
   if (-not $script:shown) { [CccHudWin]::ShowNoActivate($form.Handle); $script:shown = $true; $script:zOrderArmed = $false }
   Invoke-TickBindOwner
   Invoke-TickZOrder
+  [CccHudWin]::SetLayeredAlpha($form.Handle, 255)
   Restore-AgentsCaretIfPillTookIt
   Write-HudPillHeartbeat
   Set-HudTickInterval 400

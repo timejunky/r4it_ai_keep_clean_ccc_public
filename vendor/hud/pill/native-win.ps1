@@ -36,6 +36,8 @@ public static class CccHudWin {
   [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")] public static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
   [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")] public static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+  [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint crKey, byte bAlpha, uint dwFlags);
+  public const uint LWA_ALPHA = 0x00000002;
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out int lpdwProcessId);
@@ -92,6 +94,13 @@ public static class CccHudWin {
     ex = (ex | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) & ~WS_EX_TOPMOST;
     SetWindowLong(hwnd, GWL_EXSTYLE, ex);
     SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    // SetWindowLong(WS_EX_LAYERED) clears the alpha. WinForms then skips Opacity=1
+    // because the managed value is already 1, so the pill stays fully transparent.
+    SetLayeredAlpha(hwnd, 255);
+  }
+  public static void SetLayeredAlpha(IntPtr hwnd, byte alpha) {
+    if (hwnd == IntPtr.Zero) return;
+    SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);
   }
   public static IntPtr RootWindow(IntPtr hwnd) {
     if (hwnd == IntPtr.Zero) return IntPtr.Zero;

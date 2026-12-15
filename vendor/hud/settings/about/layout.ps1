@@ -49,6 +49,9 @@
         $ui.chkZebraConsent.Location = New-Object System.Drawing.Point($innerPad, ($btnAboutUpdate.Bottom + ([int](10 * $scale))))
         $secBottom = $ui.chkZebraConsent.Bottom
       }
+      $lnkGuides.Left = $innerPad
+      $lnkGuides.Top = $secBottom + ([int](10 * $scale))
+      $secBottom = $lnkGuides.Bottom
       $secProduct.Height = $secBottom + $innerPad
       $y = $secProduct.Bottom + $gapY
 
