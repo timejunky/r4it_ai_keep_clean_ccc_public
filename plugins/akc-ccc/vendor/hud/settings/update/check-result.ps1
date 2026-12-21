@@ -48,7 +48,8 @@ function Show-HudAboutUpdateCheckResult {
   }
   $ans = Show-HudMessageBox (Get-HudT $confirmKey -Vars @{ version = $latest }) -Buttons YesNo -Icon Question
   if ($ans -ne 'Yes') { return }
-  if (-not (Test-Path -LiteralPath $Ctx.applyCli)) {
+  $applyCliPath = if ($Ctx -and $Ctx.applyCli) { [string]$Ctx.applyCli } else { '' }
+  if ([string]::IsNullOrWhiteSpace($applyCliPath) -or -not (Test-Path -LiteralPath $applyCliPath)) {
     Show-HudMessageBox (Get-HudT 'about.update.missingApply') -Icon Warning | Out-Null
     return
   }
@@ -67,13 +68,13 @@ function Show-HudAboutUpdateCheckResult {
     }
   }
   $applyCtx = @{
-    applyCli      = $Ctx.applyCli
+    applyCli      = $applyCliPath
     applyVersion  = $latest
     pluginRoot    = $Ctx.pluginRoot
     hudScriptRoot = $Ctx.hudScriptRoot
   }
-  Start-HudAsyncNodeCli -Cli $Ctx.applyCli -NodeArgs $applyArgs -BusyControl $Ctx.busyBtn -BusyText (Get-HudT 'about.update.checking') -OnComplete {
-    param($applyRaw, $applyErr)
-    Show-HudAboutUpdateApplyResult -Raw $applyRaw -Err $applyErr -Ctx $applyCtx
+  Start-HudAsyncNodeCli -Cli $applyCliPath -NodeArgs $applyArgs -BusyControl $Ctx.busyBtn -BusyText (Get-HudT 'about.update.checking') -Context $applyCtx -OnComplete {
+    param($applyRaw, $applyErr, $aCtx)
+    Show-HudAboutUpdateApplyResult -Raw $applyRaw -Err $applyErr -Ctx $aCtx
   } | Out-Null
 }

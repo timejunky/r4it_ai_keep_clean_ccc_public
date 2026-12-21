@@ -7,7 +7,8 @@ function Start-HudAsyncNodeCli {
     [string[]]$NodeArgs = @(),
     [Parameter(Mandatory)][scriptblock]$OnComplete,
     [System.Windows.Forms.Control]$BusyControl = $null,
-    [string]$BusyText = ''
+    [string]$BusyText = '',
+    [object]$Context = $null
   )
   if ($script:HudAsyncNodeProc -and $script:HudAsyncNodeProc.Proc -and -not $script:HudAsyncNodeProc.Proc.HasExited) {
     return $false
@@ -44,6 +45,7 @@ function Start-HudAsyncNodeCli {
     OutFile    = $outFile
     ErrFile    = $errFile
     OnComplete = $OnComplete
+    Context    = $Context
     BusyCtl    = $busyCtl
     PrevText   = $prevText
     Done       = $false
@@ -91,7 +93,7 @@ function Start-HudAsyncNodeCli {
     }
     $script:HudAsyncNodeProc = $null
     try {
-      if ($state.OnComplete) { & $state.OnComplete $raw $err }
+      if ($state.OnComplete) { & $state.OnComplete $raw $err $state.Context }
     } catch {
       Show-HudMessageBox (Get-HudT 'about.update.installFail' -Vars @{ error = $_.Exception.Message }) -Icon Error | Out-Null
     }

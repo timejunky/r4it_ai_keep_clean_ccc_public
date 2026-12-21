@@ -64,9 +64,9 @@
           pluginRoot    = $pluginRoot
           hudScriptRoot = $hudRoot
         }
-        $started = Start-HudAsyncNodeCli -Cli $publicCli -NodeArgs $pubCheckArgs -BusyControl $btnAboutUpdate -BusyText (Get-HudT 'about.update.checking') -OnComplete {
-          param($raw, $err)
-          Show-HudAboutUpdateCheckResult -Raw $raw -Err $err -Ctx $updCtx
+        $started = Start-HudAsyncNodeCli -Cli $publicCli -NodeArgs $pubCheckArgs -BusyControl $btnAboutUpdate -BusyText (Get-HudT 'about.update.checking') -Context $updCtx -OnComplete {
+          param($raw, $err, $ctx)
+          Show-HudAboutUpdateCheckResult -Raw $raw -Err $err -Ctx $ctx
         }
         if (-not $started) {
           Show-HudMessageBox (Get-HudT 'about.update.checkFail') -Icon Warning | Out-Null
@@ -87,9 +87,9 @@
         pluginRoot    = $pluginRoot
         hudScriptRoot = $hudRoot
       }
-      $started = Start-HudAsyncNodeCli -Cli $zebraCli -NodeArgs $checkArgs -BusyControl $btnAboutUpdate -BusyText (Get-HudT 'about.update.checking') -OnComplete {
-        param($raw, $err)
-        Show-HudAboutUpdateCheckResult -Raw $raw -Err $err -Ctx $updCtx
+      $started = Start-HudAsyncNodeCli -Cli $zebraCli -NodeArgs $checkArgs -BusyControl $btnAboutUpdate -BusyText (Get-HudT 'about.update.checking') -Context $updCtx -OnComplete {
+        param($raw, $err, $ctx)
+        Show-HudAboutUpdateCheckResult -Raw $raw -Err $err -Ctx $ctx
       }
       if (-not $started) {
         Show-HudMessageBox (Get-HudT 'about.update.checkFail') -Icon Warning | Out-Null

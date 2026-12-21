@@ -31,18 +31,21 @@ function Show-HudAboutUpdateApplyResult {
   if (-not $aj.restartSuggested) { return }
   $restart = Show-HudMessageBox (Get-HudT 'about.update.restartAsk') -Buttons YesNo -Icon Question
   if ($restart -ne 'Yes') { return }
-  $pluginRoot = [string]$Ctx.pluginRoot
-  $stopCli = Join-Path $pluginRoot 'vendor\hud\hud-stop.mjs'
-  $startCli = Join-Path $pluginRoot 'vendor\hud\hud-start.mjs'
-  if (-not ((Test-Path -LiteralPath $stopCli) -and (Test-Path -LiteralPath $startCli))) {
-    $devHud = Join-Path $Ctx.hudScriptRoot '..\hud-stop.mjs'
+  $pluginRoot = if ($Ctx -and $Ctx.pluginRoot) { [string]$Ctx.pluginRoot } else { '' }
+  $hudScriptRoot = if ($Ctx -and $Ctx.hudScriptRoot) { [string]$Ctx.hudScriptRoot } else { '' }
+  $stopCli = if ($pluginRoot) { Join-Path $pluginRoot 'vendor\hud\hud-stop.mjs' } else { '' }
+  $startCli = if ($pluginRoot) { Join-Path $pluginRoot 'vendor\hud\hud-start.mjs' } else { '' }
+  $hasPluginRestart = (-not [string]::IsNullOrWhiteSpace($stopCli)) -and (Test-Path -LiteralPath $stopCli) -and (Test-Path -LiteralPath $startCli)
+  if (-not $hasPluginRestart -and -not [string]::IsNullOrWhiteSpace($hudScriptRoot)) {
+    $devHud = Join-Path $hudScriptRoot '..\hud-stop.mjs'
     if (Test-Path -LiteralPath $devHud) {
       $stopCli = $devHud
-      $startCli = Join-Path $Ctx.hudScriptRoot '..\hud-start.mjs'
-      $pluginRoot = (Resolve-Path (Join-Path $Ctx.hudScriptRoot '..\..')).Path
+      $startCli = Join-Path $hudScriptRoot '..\hud-start.mjs'
+      $pluginRoot = (Resolve-Path (Join-Path $hudScriptRoot '..\..')).Path
+      $hasPluginRestart = (Test-Path -LiteralPath $stopCli) -and (Test-Path -LiteralPath $startCli)
     }
   }
-  if (-not ((Test-Path -LiteralPath $stopCli) -and (Test-Path -LiteralPath $startCli))) { return }
+  if (-not $hasPluginRestart) { return }
   $restartPs1 = Join-Path $env:TEMP 'ccc-hud-restart.ps1'
   $stopEsc = $stopCli.Replace("'", "''")
   $startEsc = $startCli.Replace("'", "''")

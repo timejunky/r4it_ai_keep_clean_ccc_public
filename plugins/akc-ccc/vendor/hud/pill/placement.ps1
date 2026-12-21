@@ -213,23 +213,9 @@ function Update-AgentsSidebarLabel([IntPtr]$agentsHwnd, [string]$hostId) {
   if ($agentsHwnd -eq [IntPtr]::Zero) { return }
   if ([string]::IsNullOrWhiteSpace($hostId)) { return }
   if ($hostId -ne $script:sidebarHost) { $script:sidebarHost = $hostId; $script:sidebarLabel = [string]$script:sidebarByHost[$hostId] }
-  # Cursor: glass weiche only. Antigravity: project name from document title. VS Code: live weiche.
-  if ($hostId -eq 'antigravity') {
-    $script:vsCodeInDone = $false
-    if (Get-Command Ensure-HudUiaAssemblies -ErrorAction SilentlyContinue) { Ensure-HudUiaAssemblies }
-    if (-not $script:uiaReady) { return }
-    try {
-      $root = [System.Windows.Automation.AutomationElement]::FromHandle($agentsHwnd)
-      if ($null -eq $root) { return }
-      if (Get-Command Get-AntigravityNavPoint -ErrorAction SilentlyContinue) {
-        $got = Get-AntigravityNavPoint $root
-        if (-not [string]::IsNullOrWhiteSpace($got)) { $script:sidebarLabel = [string]$got; $script:sidebarByHost['antigravity'] = $script:sidebarLabel }
-      }
-    } catch { }
-    return
+  if (Get-Command Invoke-HudSidebarHostUpdate -ErrorAction SilentlyContinue) {
+    Invoke-HudSidebarHostUpdate $agentsHwnd $hostId
   }
-  if ($hostId -ne 'vscode') { $script:vsCodeInDone = $false; return }
-  Update-AgentsSidebarLabelVscode $agentsHwnd $hostId
 }
 
 function Get-HudFocusHostInfo {
@@ -247,7 +233,7 @@ function Get-HudFocusHostInfo {
   return $null
 }
 
-function Test-FocusHostThrottle([string]$path, [string]$hostId, [string]$sideOut, [string]$chatOut, [bool]$Force) {
+function Test-FocusHostThrottle([string]$path, [string]$hostId, [string]$sideOut, [string]$chatOut, [string]$sessionOut, [bool]$Force) {
   if ($Force -or -not (Test-Path -LiteralPath $path)) { return $false }
   try {
     $prev = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json
@@ -255,7 +241,7 @@ function Test-FocusHostThrottle([string]$path, [string]$hostId, [string]$sideOut
     if ($prev.updatedAt) { $prevAgeMs = ((Get-Date).ToUniversalTime() - [DateTime]::Parse($prev.updatedAt)).TotalMilliseconds }
     # VS Code needs a fresh stamp so hud-watch stays on preferHost=vscode (≤30 s).
     $throttleMs = if ($hostId -eq 'vscode' -or $hostId -eq 'antigravity') { 400 } else { 5000 }
-    return ($prev.host -eq $hostId -and [string]$prev.sidebarLabel -eq $sideOut -and [string]$prev.chatTitle -eq $chatOut -and $prevAgeMs -ge 0 -and $prevAgeMs -lt $throttleMs)
+    return ($prev.host -eq $hostId -and [string]$prev.sidebarLabel -eq $sideOut -and [string]$prev.chatTitle -eq $chatOut -and [string]$prev.selectedSessionId -eq $sessionOut -and $prevAgeMs -ge 0 -and $prevAgeMs -lt $throttleMs)
   } catch { return $false }
 }
 
@@ -268,14 +254,19 @@ function Write-HudFocusHost {
   if (-not $hostId) { return }
   if ((Get-Command Test-HudHostEnabled -ErrorAction SilentlyContinue) -and -not (Test-HudHostEnabled $hostId)) { return }
   $path    = Join-Path $env:USERPROFILE '.cursor\ccc-hud-focus-host.json'
-  $sideOut = if ($hostId -eq 'vscode' -or $hostId -eq 'cursor' -or $hostId -eq 'antigravity') { [string]$script:sidebarLabel } else { '' }
-  # Selected chat is live on click. isActive in state.vscdb is only flushed when the pill is dragged.
-  $chatOut = if ($hostId -eq 'vscode') { [string]$script:vsCodeSelectedChat } else { '' }
-  $payload = @{ host = $hostId; title = $t; sidebarLabel = $sideOut; chatTitle = $chatOut; updatedAt = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json -Compress
+  $extras  = if (Get-Command Get-HudFocusHostExtras -ErrorAction SilentlyContinue) {
+    Get-HudFocusHostExtras $hostId
+  } else {
+    @{ sidebarLabel = ''; chatTitle = ''; selectedSessionId = '' }
+  }
+  $sideOut = [string]$extras.sidebarLabel
+  $chatOut = [string]$extras.chatTitle
+  $sessionOut = [string]$extras.selectedSessionId
+  $payload = @{ host = $hostId; title = $t; sidebarLabel = $sideOut; chatTitle = $chatOut; selectedSessionId = $sessionOut; updatedAt = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json -Compress
   try {
     $dir = Split-Path $path -Parent
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    if (Test-FocusHostThrottle $path $hostId $sideOut $chatOut ([bool]$Force)) { return }
+    if (Test-FocusHostThrottle $path $hostId $sideOut $chatOut $sessionOut ([bool]$Force)) { return }
     # UTF8 *without* BOM — Node JSON.parse rejects EF BB BF
     $utf8NoBom = New-Object System.Text.UTF8Encoding $false
     [System.IO.File]::WriteAllText($path, $payload, $utf8NoBom)

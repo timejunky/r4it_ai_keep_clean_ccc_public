@@ -10,8 +10,12 @@ function Test-IsCursorAgentsTitle([string]$t) {
   if ($trim -like '*Visual Studio Code*' -and $trim -notmatch '^Cursor') { return $false }
   if ($trim -like '*VSCodium*') { return $false }
   if ($trim -like '*Antigravity*') { return $false }
-  if ($trim -eq 'Cursor Agents' -or $trim -eq 'Grok Build Agents') { return $true }
+  # A workspace IDE title must not dock.
+  # Agents chrome is the product window, with or without a version,
+  # or the older "Cursor Agents" title.
+  if ($trim -eq 'Cursor Agents' -or $trim -eq 'Grok Build Agents' -or $trim -eq 'Grok Build') { return $true }
   if ($trim -match '^(?:Cursor Agents|Grok Build Agents)(\s*[—\-:].*)?$') { return $true }
+  if ($trim -match '^Grok Build \d+\.\d+\.\d+(?:[-+][\w.-]+)?$') { return $true }
   # Bare "Agents" or "Agents — …" is ambiguous; resolved via process name in the caller.
   return $false
 }
@@ -23,6 +27,6 @@ function Get-CursorHostFromProcess([string]$name) {
 
 function Get-CursorHostFromTitle([string]$t) {
   if ([string]::IsNullOrWhiteSpace($t)) { return $null }
-  if ($t.Trim() -like 'Cursor Agents*' -or $t.Trim() -like 'Grok Build Agents*') { return 'cursor' }
+  if (Test-IsCursorAgentsTitle $t) { return 'cursor' }
   return $null
 }

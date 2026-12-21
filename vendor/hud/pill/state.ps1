@@ -110,6 +110,47 @@ function Apply-StateDeferred($state,[bool]$preferDe,[string]$baseText,[string]$h
   try { Set-StateToolTips $quiet $deferred $msg $homeTip } catch { }
 }
 
+function Get-HudStateCacheVersion {
+  $shown = ''
+  try {
+    if (Get-Command Get-CccVersion -ErrorAction SilentlyContinue) {
+      $shown = [string](Get-CccVersion)
+    }
+  } catch { }
+  if ($shown -match '^(\d+\.\d+\.\d+)') { return $Matches[1] }
+  return ''
+}
+
+function Convert-HudCacheTriple([string]$raw) {
+  if ($raw -match '(\d+)\.(\d+)\.(\d+)') {
+    return @{
+      major = [int]$Matches[1]
+      minor = [int]$Matches[2]
+      patch = [int]$Matches[3]
+      text  = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
+    }
+  }
+  return $null
+}
+
+function Test-HudCacheTripleCurrent($wantRaw, $gotRaw) {
+  $want = Convert-HudCacheTriple ([string]$wantRaw)
+  if (-not $want) { return $true }
+  $got = Convert-HudCacheTriple ([string]$gotRaw)
+  if (-not $got) { return $false }
+  if ($got.text -eq $want.text) { return $true }
+  # Newer watch already re-resolved the label. An older file stays on the last good text.
+  if ($got.major -ne $want.major) { return ($got.major -gt $want.major) }
+  if ($got.minor -ne $want.minor) { return ($got.minor -gt $want.minor) }
+  return ($got.patch -gt $want.patch)
+}
+
+function Test-HudStateCacheCurrent($state) {
+  $got = ''
+  try { $got = [string]$state.cacheVersion } catch { }
+  return (Test-HudCacheTripleCurrent (Get-HudStateCacheVersion) $got)
+}
+
 function Apply-StateFile {
   param([switch]$FromSettingsCommit)
   if ($script:settingsOpen -and -not $FromSettingsCommit) { return }
@@ -119,6 +160,9 @@ function Apply-StateFile {
     if (-not $script:forceVisual -and $null -ne $script:lastStateMtimeUtc -and $mtime -eq $script:lastStateMtimeUtc) { return }
     $state = (Get-Content -LiteralPath $statePath -Raw) | ConvertFrom-Json
     $script:lastStateMtimeUtc = $mtime
+    # Older package state keeps the previous resolve. A same or newer
+    # cacheVersion is the label to show — refusing it leaves the CCC… placeholder.
+    if (-not (Test-HudStateCacheCurrent $state)) { return }
   } catch { return }
   $stamp = [string]$state.updatedAt
   $core  = if ($state.shortLabel) { [string]$state.shortLabel } elseif ($state.label) { [string]$state.label } else { [string]$state.displayLabel }
