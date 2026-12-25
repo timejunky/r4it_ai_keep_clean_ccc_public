@@ -61,7 +61,7 @@ function Get-HudFocusHostExtras([string]$hostId) {
   if (($hostId -eq 'vscode' -or $hostId -eq 'cursor' -or $hostId -eq 'antigravity') -and $script:sidebarHost -eq $hostId) {
     $side = [string]$script:sidebarLabel
   }
-  $chat = if ($hostId -eq 'vscode' -and $script:sidebarHost -eq 'vscode') { [string]$script:vsCodeSelectedChat } else { '' }
+  $chat = if ($hostId -eq 'vscode' -and $script:sidebarHost -eq 'vscode') { [string]$script:vsCodeSelectedChat } elseif ($hostId -eq 'cursor' -and $script:sidebarHost -eq 'cursor') { [string]$script:cursorSelectedTabName } else { '' }
   $sess = if ($hostId -eq 'cursor') { [string]$script:cursorSelectedSessionId } else { '' }
   return @{
     sidebarLabel = $side
