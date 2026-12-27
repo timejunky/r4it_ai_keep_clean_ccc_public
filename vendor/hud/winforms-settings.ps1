@@ -1552,7 +1552,9 @@ function Show-SettingsPanel {
     if (Get-Command New-HudLookFxFullBitmap -ErrorAction SilentlyContinue) {
       $bmp = New-HudLookFxFullBitmap -Width $w -Height $h -Fx $fxPrev -Fill $fill -Border $bc -Text $tc `
         -VersionText $verTxt -NameText $rawTxt -ScopeText $scopeTxt -Marker $markBmp `
-        -NameFont $fnt -BandFont $fBand -VersionBand $verBand -ScopeBand $band
+        -NameFont $fnt -BandFont $fBand -VersionBand $verBand -ScopeBand $band `
+        -BorderWidth ([Math]::Max(1, [Math]::Min(8, [int]$script:prefs.borderWidth))) `
+        -Padding ([Math]::Max(2, [Math]::Min(24, [int]$script:prefs.padding)))
     }
     if ($null -ne $bmp) {
       # Snapshot pixels before the source logo bitmap is released.

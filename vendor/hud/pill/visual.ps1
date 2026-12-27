@@ -175,6 +175,8 @@ function Refresh-PillWidth {
   $markWEst = [Math]::Max(24, [Math]::Min($contentHEst, [int][Math]::Round($contentHEst * 0.92)))
   # Absolute label.Left owns the indent past the orb (Dock.Fill + Padding is unreliable).
   $left = $padInEst + [Math]::Max(0, [Math]::Min(12, $marEst)) + $markWEst + $gapEst
+  $fxW = ''
+  try { $fxW = Get-HudLookFxName ([string]$script:prefs.lookFx) } catch { $fxW = '' }
   $minW = [int][Math]::Round(200 * $scale)
   $maxW = [int][Math]::Round(480 * $scale)
   $flags = [System.Windows.Forms.TextFormatFlags]::WordBreak -bor [System.Windows.Forms.TextFormatFlags]::NoPadding
@@ -194,6 +196,13 @@ function Refresh-PillWidth {
   
   $extraH = if ($isMulti) { [int]((20 * ($lineCount - 1)) * $scale) } else { 0 }
   $targetPillH = $script:currentPillH + $extraH
+  $right = 20
+  if ($fxW -eq 'coin' -and (Get-Command Get-HudCoinLayout -ErrorAction SilentlyContinue)) {
+    $coin = Get-HudCoinLayout $targetPillH ([int]$script:prefs.borderWidth) ([int]$script:prefs.padding)
+    if ($coin.TextLeft -gt $left) { $left = $coin.TextLeft }
+    $right = [Math]::Max($right, $coin.Side + 8)
+  }
+  $need = [Math]::Min($maxW, [Math]::Max($minW, $left + $measured.Width + $right))
   # Dock.Fill owns middle height — do not set $border.Height (that caused the Gemini height bug).
   $strip.Height = [Math]::Max(10, $targetPillH - 4)
   $topBand = if ($proChrome) { $lineH } else { 0 }

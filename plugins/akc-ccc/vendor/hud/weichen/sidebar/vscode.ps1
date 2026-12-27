@@ -49,6 +49,18 @@ function Get-VsCodeRepoFromRow([string]$name) {
   return (Get-VsCodeStripDecorations $name)
 }
 
+function Get-VsCodeSessionRows($rows) {
+  # The same window also exposes chat transcript ListItems. A response containing
+  # "innen/auto" must never become an owner/repo group during the walk-up.
+  $candidates = @($rows | Where-Object {
+    $_.ClassName -notmatch '\b(?:request|response|session-list-shortcut-row)\b'
+  })
+  $sessions = @($candidates | Where-Object { $_.ClassName -match '\bsession-list-(?:section|inset)-row\b' })
+  if ($sessions.Count -gt 0) { return $sessions }
+  # Older VS Code builds may not expose the session-specific classes.
+  return $candidates
+}
+
 function Test-VsCodeSelectionInDone($rows, $selected) {
   if ($null -eq $selected) { return $false }
   $selY = [int]$selected.Y
@@ -168,14 +180,20 @@ function Get-VsCodeSidebarLabel($root) {
       $nm = [string]$it.Current.Name
       if ([string]::IsNullOrWhiteSpace($nm)) { continue }
       $clsHit = $false
-      try { $clsHit = ([string]$it.Current.ClassName -match '\bselected\b') } catch { }
+      $rowClass = ''
+      try {
+        $rowClass = [string]$it.Current.ClassName
+        $clsHit = $rowClass -match '\bselected\b'
+      } catch { }
       $rows += @{
         Name = $nm
+        ClassName = $rowClass
         Y = [int]$it.Current.BoundingRectangle.Y
         Selected = ($clsHit -or $ariaSelected.ContainsKey($nm))
       }
     }
   }
+  $rows = @(Get-VsCodeSessionRows $rows)
   # Several rows can stay selected. The lowest (latest click) wins.
   $sel = $rows | Where-Object { $_.Selected } | Sort-Object { [int]$_.Y } -Descending | Select-Object -First 1
   $script:vsCodeInDone = Test-VsCodeSelectionInDone $rows $sel
