@@ -1,4 +1,4 @@
-# Copyright (c) 2026 ready-4-it
+﻿# Copyright (c) 2026 ready-4-it
 # AI Keep Clean CCC — HUD settings (dot-sourced from winforms-pill.ps1)
 # Defines: Clone-PrefsMap, Show-SettingsPanel (+ settings/_load.ps1 modules)
 # IA: Menu Einstellungen | Hilfe | Speicher | Aktivierung | About
@@ -40,7 +40,7 @@ function Show-SettingsPanel {
     }
     $script:settingsOpen = $false
   }
-  $now = [Environment]::TickCount64
+  $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   $cooldown = 400
   if ($script:settingsOpenCooldownMs -is [int] -and [int]$script:settingsOpenCooldownMs -gt 0) {
     $cooldown = [int]$script:settingsOpenCooldownMs
@@ -2362,7 +2362,7 @@ function Show-SettingsPanel {
   if (Get-Command Add-HudScopeCopyChrome -ErrorAction SilentlyContinue) { Add-HudScopeCopyChrome }
   # Keep $pages Transparent over New-HudMetalGlassHost; each page / scroll surface paints the shared 3-stop glass gradient.
   if (Get-Command Set-HudSolidType -ErrorAction SilentlyContinue) { Set-HudSolidType $dlg }
-  $script:lastSettingsOpenTick = [Environment]::TickCount64
+  $script:lastSettingsOpenTick = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   # ShowDialog(null) owners GetActiveWindow() = Cursor Agents, so Settings
   # opens behind the IDE. Park on a hidden unowned form instead of the pill.
   $park = New-Object System.Windows.Forms.Form

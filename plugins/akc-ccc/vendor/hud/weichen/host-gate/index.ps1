@@ -1,10 +1,23 @@
 # Copyright (c) 2026 ready-4-it
 # HUD host-gate weiche. After VS Deactivate, do not dock on Code.exe.
 
+$script:hudHostGateCache = $null
+$script:hudHostGateCacheAt = [int64]0
+$script:hudHostGateCacheTtlMs = 3000
+
 function Read-HudHostGate {
+  param([switch]$Force)
+  $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+  if (-not $Force -and $null -ne $script:hudHostGateCache -and ($nowMs - [int64]$script:hudHostGateCacheAt) -ge 0 -and ($nowMs - [int64]$script:hudHostGateCacheAt) -lt $script:hudHostGateCacheTtlMs) {
+    return $script:hudHostGateCache
+  }
   $path = Join-Path $env:USERPROFILE '.cursor\ccc-hud-host-gate.json'
   $gate = [ordered]@{ hud = $true; vscode = $true; cursor = $true; antigravity = $true }
-  if (-not (Test-Path -LiteralPath $path)) { return $gate }
+  if (-not (Test-Path -LiteralPath $path)) {
+    $script:hudHostGateCache = $gate
+    $script:hudHostGateCacheAt = $nowMs
+    return $gate
+  }
   try {
     $raw = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($null -ne $raw.hud) { $gate.hud = [bool]$raw.hud }
@@ -13,6 +26,8 @@ function Read-HudHostGate {
     if ($null -ne $raw.antigravity) { $gate.antigravity = [bool]$raw.antigravity }
     if (-not $gate.hud) { $gate.vscode = $false; $gate.cursor = $false; $gate.antigravity = $false }
   } catch { }
+  $script:hudHostGateCache = $gate
+  $script:hudHostGateCacheAt = $nowMs
   return $gate
 }
 

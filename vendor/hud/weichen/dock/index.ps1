@@ -1,4 +1,4 @@
-# Copyright (c) 2026 ready-4-it
+﻿# Copyright (c) 2026 ready-4-it
 # Dock weichen dispatcher + shared clamp. Sources one file per derivative, then
 # provides Test-IsHudDockTarget, Get-AgentsHost*, and Clamp-Offsets for the pill.
 # Pill calls these; it does not grow inlined host branches.
@@ -61,7 +61,7 @@ function Get-AgentsHostFromHwnd([IntPtr]$h) {
     $wndPid = 0
     [void][CccHudWin]::GetWindowThreadProcessId($h, [ref]$wndPid)
     if ($wndPid -gt 0) {
-      $now = [Environment]::TickCount64
+      $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
       $hit = $script:hostByPid[$wndPid]
       if ($null -ne $hit -and ($now - [int64]$hit.at) -ge 0 -and ($now - [int64]$hit.at) -lt $script:hostByPidTtlMs) {
         return [string]$hit.host

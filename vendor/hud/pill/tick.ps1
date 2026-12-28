@@ -1,9 +1,15 @@
-# Copyright (c) 2026 ready-4-it
+﻿# Copyright (c) 2026 ready-4-it
 # AI Keep Clean CCC — Heartbeat, watch-revive, and tick dispatcher.
 # Job: own Write-HudPillHeartbeat, Test-HudWatch*, Start-HudWatchIfDead, Tick-Hud, Set-HudTickInterval.
 # Caller: winforms-pill.ps1 (dot-sourced before $script:hudTimer is created).
 
 function Write-HudPillHeartbeat {
+  param([switch]$Force)
+  $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+  if (-not $Force -and $null -ne $script:lastHeartbeatWriteMs -and ($nowMs - [int64]$script:lastHeartbeatWriteMs) -ge 0 -and ($nowMs - [int64]$script:lastHeartbeatWriteMs) -lt 5000) {
+    return
+  }
+  $script:lastHeartbeatWriteMs = $nowMs
   try {
     $hbPath = Join-Path $cursorDir 'ccc-hud-pill-heartbeat.json'
     $hb = '{"updatedAt":"' + ((Get-Date).ToUniversalTime().ToString('o')) + '","pid":' + $PID + '}'
@@ -45,7 +51,7 @@ function Test-HudWatchAlive {
 # A dead watch leaves the pill on the last repo on every host.
 function Start-HudWatchIfDead {
   if (-not (Test-HudWatchWanted)) { return }
-  $now = [Environment]::TickCount64
+  $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   if ($null -ne $script:lastWatchReviveAt -and ($now - $script:lastWatchReviveAt) -lt 20000) { return }
   if (Test-HudWatchAlive) { return }
   $script:lastWatchReviveAt = $now
@@ -119,9 +125,9 @@ function Restore-AgentsCaretIfPillTookIt {
 function Invoke-TickWakePath {
   # Non-Agents foreground: hide, throttle heartbeat.
   if ($script:shown) { Hide-Hud }
-  $script:notAgentsSince = [Environment]::TickCount64
+  $script:notAgentsSince = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   Set-HudTickInterval $script:tickWakeMs
-  $nowHb = [Environment]::TickCount64
+  $nowHb = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   if ($null -eq $script:lastWakeHeartbeatAt -or ($nowHb - $script:lastWakeHeartbeatAt) -ge 15000) {
     $script:lastWakeHeartbeatAt = $nowHb; Write-HudPillHeartbeat
   }
@@ -200,7 +206,7 @@ function Tick-HudCore {
   if ($fgHung) {
     # Do not enum, read titles, or write focus/logs while the foreground app is Not Responding.
     Set-HudTickInterval $script:tickIdleMs
-    $nowHb = [Environment]::TickCount64
+    $nowHb = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
     if ($null -eq $script:lastWakeHeartbeatAt -or ($nowHb - $script:lastWakeHeartbeatAt) -ge 15000) {
       $script:lastWakeHeartbeatAt = $nowHb; Write-HudPillHeartbeat
     }

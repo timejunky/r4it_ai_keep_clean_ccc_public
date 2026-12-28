@@ -1,11 +1,11 @@
-# Copyright (c) 2026 ready-4-it
+﻿# Copyright (c) 2026 ready-4-it
 # AI Keep Clean CCC — Pill drag handlers: Begin-Drag, Move-Drag, End-Drag.
 # Job: own all mouse-drag state and double-click guard for the HUD pill.
 # Caller: winforms-pill.ps1 (dot-sourced after form controls and  are declared).
 function Begin-Drag($sender, $e) {
   if ($e.Button -ne [System.Windows.Forms.MouseButtons]::Left) { return }
   try { $sender.Capture = $true } catch { }
-  $now = [Environment]::TickCount64
+  $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   $dblMs = Get-HudDoubleClickMs
   $screenPt = $sender.PointToScreen($e.Location)
   $dblSize = [System.Windows.Forms.SystemInformation]::DoubleClickSize

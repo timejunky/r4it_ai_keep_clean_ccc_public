@@ -1,4 +1,4 @@
-# Copyright (c) 2026 ready-4-it
+﻿# Copyright (c) 2026 ready-4-it
 # AI Keep Clean CCC — Pill placement: Agents window find, UIA, sidebar label, focus, dock placement.
 # Job: window find/UIA/focus/place/hide. Dock title/host predicates live in weichen/dock/.
 # Caller: winforms-pill.ps1 (dot-sourced after dock weichen).
@@ -74,7 +74,7 @@ function Register-EnumWindowsHit($h) {
 }
 
 function Invoke-AgentsWindowEnum([string]$prefer, $prevHwnd, [bool]$curValid, [string]$curHost, $curRect) {
-  $script:lastEnumAt = [Environment]::TickCount64
+  $script:lastEnumAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   $script:foundByHost = @{ cursor = $null; vscode = $null; antigravity = $null }
   $script:foundAny = $null
   [CccHudWin]::EnumWindows({ param($h,$l) Register-EnumWindowsHit $h; return $true }, [IntPtr]::Zero) | Out-Null
@@ -87,7 +87,7 @@ function Invoke-AgentsWindowEnum([string]$prefer, $prevHwnd, [bool]$curValid, [s
 }
 
 function Get-AgentsEnumPick([string]$prefer, $prevHwnd, [bool]$curValid, [string]$curHost, $curRect) {
-  $nowEnum = [Environment]::TickCount64
+  $nowEnum = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   $enumFresh = ($script:lastEnumAt -gt 0) -and (($nowEnum - $script:lastEnumAt) -lt $script:enumMinMs)
   $hostMismatch = ($curValid -and $prefer -and $curHost -ne $prefer)
   # Host switch: at most every 1.5 s (every 400 ms EnumWindows + UIA was crashing Code).
@@ -240,7 +240,7 @@ function Test-FocusHostThrottle([string]$path, [string]$hostId, [string]$sideOut
     $prevAgeMs = 999999
     if ($prev.updatedAt) { $prevAgeMs = ((Get-Date).ToUniversalTime() - [DateTime]::Parse($prev.updatedAt)).TotalMilliseconds }
     # VS Code needs a fresh stamp so hud-watch stays on preferHost=vscode (≤30 s).
-    $throttleMs = if ($hostId -eq 'vscode' -or $hostId -eq 'antigravity') { 400 } else { 5000 }
+    $throttleMs = if ($hostId -eq 'vscode' -or $hostId -eq 'antigravity') { 3000 } else { 5000 }
     return ($prev.host -eq $hostId -and [string]$prev.sidebarLabel -eq $sideOut -and [string]$prev.chatTitle -eq $chatOut -and [string]$prev.selectedSessionId -eq $sessionOut -and $prevAgeMs -ge 0 -and $prevAgeMs -lt $throttleMs)
   } catch { return $false }
 }
@@ -262,6 +262,15 @@ function Write-HudFocusHost {
   $sideOut = [string]$extras.sidebarLabel
   $chatOut = [string]$extras.chatTitle
   $sessionOut = [string]$extras.selectedSessionId
+  $throttleMs = if ($hostId -eq 'vscode' -or $hostId -eq 'antigravity') { 3000 } else { 5000 }
+  $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+  if (-not $Force -and $null -ne $script:lastFocusHostCache) {
+    $c = $script:lastFocusHostCache
+    $ageMs = $nowMs - [int64]$c.atMs
+    if ($c.host -eq $hostId -and $c.title -eq $t -and $c.sidebarLabel -eq $sideOut -and $c.chatTitle -eq $chatOut -and $c.selectedSessionId -eq $sessionOut -and $ageMs -ge 0 -and $ageMs -lt $throttleMs) {
+      return
+    }
+  }
   $payload = @{ host = $hostId; title = $t; sidebarLabel = $sideOut; chatTitle = $chatOut; selectedSessionId = $sessionOut; updatedAt = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json -Compress
   try {
     $dir = Split-Path $path -Parent
@@ -271,6 +280,14 @@ function Write-HudFocusHost {
     $utf8NoBom = New-Object System.Text.UTF8Encoding $false
     [System.IO.File]::WriteAllText($path, $payload, $utf8NoBom)
     $script:lastFocusHostWritten = $hostId
+    $script:lastFocusHostCache = @{
+      host = $hostId
+      title = $t
+      sidebarLabel = $sideOut
+      chatTitle = $chatOut
+      selectedSessionId = $sessionOut
+      atMs = $nowMs
+    }
   } catch { }
 }
 
@@ -297,7 +314,7 @@ function Sync-HudHostFromForeground {
   $dockHost = $null
   if ($script:agentsHwnd -ne [IntPtr]::Zero) { $dockHost = Get-AgentsHostFromHwnd $script:agentsHwnd }
   if ($dockHost -eq $fgHost) { return }
-  $now = [Environment]::TickCount64
+  $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   if ($script:lastHostSwitchEnumAt -gt 0 -and ($now - $script:lastHostSwitchEnumAt) -lt 1500) { return }
   $script:lastHostSwitchEnumAt = $now
   $script:lastEnumAt = [int64]0
