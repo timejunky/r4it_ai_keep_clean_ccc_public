@@ -115,14 +115,20 @@ function Get-VsCodeSelectedTreeLabel($rows, $selected) {
   $direct = Get-VsCodeRepoFromRow $selected.Name
   if ($direct) { return $direct }
   $selY = [int]$selected.Y
-  $above = @($rows) | Where-Object {
-    $y = [int]$_.Y
-    ($y -le $selY) -and (($selY - $y) -le $script:vsCodeSidebarWalkPx)
-  } | Sort-Object { [int]$_.Y } -Descending
+  $above = @($rows) | Where-Object { [int]$_.Y -le $selY } | Sort-Object { [int]$_.Y } -Descending
+  $hasSectionRows = (@($above | Where-Object { [string]$_.ClassName -match '\bsession-list-section-row\b' }).Count -gt 0)
   foreach ($r in $above) {
     if (Test-VsCodeStatusBucket $r.Name) { return '' }
+    $cls = [string]$r.ClassName
+    if ($cls -match '\bsession-list-section-row\b') {
+      $nm = Get-VsCodeRepoFromRow $r.Name
+      if ($nm) { return $nm }
+      return ''
+    }
+    if ($hasSectionRows) { continue }
+    if (($selY - [int]$r.Y) -gt $script:vsCodeSidebarWalkPx) { break }
     $nm = Get-VsCodeRepoFromRow $r.Name
-    if ($nm -and $nm.Contains('/')) { return $nm }
+    if ($nm) { return $nm }
   }
   return ''
 }
